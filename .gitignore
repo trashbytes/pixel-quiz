@@ -1,0 +1,40 @@
+# ---- Editor / IDE ----
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- Local build/deploy scripts & history ----
+compile.bat
+\# compile.bat
+.history/
+
+# ---- Deploy configs containing credentials (never commit) ----
+ftp-kr.json
+sftp.json
+ftp-kr.sync.cache.json
+*.key
+
+# ---- Build / cache artifacts ----
+.sass-cache/
+*.log
+
+# ---- Node ----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- Tooling artifacts ----
+.playwright-mcp/
+
+# ---- Local agent instructions ----
+AGENTS.md
+
+# ---- Old local backups ----
+bak/
