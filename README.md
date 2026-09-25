@@ -17,11 +17,9 @@ images never leave the device.
 2. Start the game — the first image appears heavily pixelated.
 3. A timer slowly reveals more pixels. The faster you recognise the picture,
    the more points you keep.
-4. Tap **Bild auflösen** to reveal the full image, then answer **RICHTIG** or
-   **FALSCH**.
+4. Tap **Reveal image** to reveal the full image, then answer **CORRECT** or
+   **WRONG**.
 5. Work through all images and see your final score.
-
-The interface is in German.
 
 ---
 

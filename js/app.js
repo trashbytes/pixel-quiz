@@ -219,19 +219,19 @@ function Home() {
                         disabled = true;
                         m.redraw();
                         if (selected_images.length < 5) {
-                          alert('Bitte wähle mindestens 5 Bilder.');
+                          alert('Please choose at least 5 images.');
                           disabled = false;
                           m.redraw();
                         } else {
                           start_game();
                         }
                       } else {
-                        alert('Bitte wähle 5 oder mehr Bilder.');
+                        alert('Please choose 5 or more images.');
                       }
                     },
                   }),
                   m('button.load-images', {
-                    text: 'Bilder auswählen',
+                    text: 'Choose images',
                     class: 'clickable mdi mdi-cursor-default',
                     disabled: disabled,
                     onclick: function () {
@@ -240,7 +240,7 @@ function Home() {
                   }),
                 ]
               : m('button.start', {
-                  text: 'Spiel starten',
+                  text: 'Start game',
                   class: 'clickable click-next mdi mdi-arrow-right-bold',
                   onclick: function () {
                     started = true;
@@ -249,7 +249,7 @@ function Home() {
                 })
             : m(
                 'div.loading-images',
-                m('div.label', 'Bilder werden geladen ...'),
+                m('div.label', 'Loading images ...'),
                 m('div.progress-bar', {
                   style: 'width: ' + progress + '%;',
                 })
@@ -304,16 +304,16 @@ function Game() {
               })
             ),
             m('div.image-counter', (current_image + 1) + ' / ' + selected_images.length),
-            m('div.points-counter', points + ' Punkte'),
+            m('div.points-counter', points + ' points'),
             paused
               ? m(
                   'div.pause-screen',
                   resolved
                     ? m(
                         'div.title-wrapper',
-                        m('div.title', 'Richtig geraten?'),
+                        m('div.title', 'Guessed it right?'),
                         m('button.wrong', {
-                          text: 'FALSCH',
+                          text: 'WRONG',
                           class: 'clickable click-prev mdi mdi-arrow-left-bold',
                           onclick: function () {
                             points -= current_worth;
@@ -321,7 +321,7 @@ function Game() {
                           },
                         }),
                         m('button.correct', {
-                          text: 'RICHTIG',
+                          text: 'CORRECT',
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             next_image();
@@ -331,9 +331,9 @@ function Game() {
                     : current_worth
                     ? m(
                         'div.title-wrapper',
-                        m('div.title', 'Na, wer ist es?'),
+                        m('div.title', 'Who is it?'),
                         m('button.resolve', {
-                          text: 'Bild auflösen',
+                          text: 'Reveal image',
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             resolve_image();
@@ -342,9 +342,9 @@ function Game() {
                       )
                     : m(
                         'div.title-wrapper',
-                        m('div.title', 'Das war wohl nichts ...'),
+                        m('div.title', 'No idea ...'),
                         m('button.resolve', {
-                          text: 'nächstes Bild',
+                          text: 'Next image',
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             next_image();
@@ -379,8 +379,8 @@ function GameOver() {
               'div.pause-screen',
               m(
                 'div.title-wrapper',
-                m('div.title', 'Glückwunsch!'),
-                m('div.sub-title', points + ' von ' + selected_images.length * steps + ' Punkte!')
+                m('div.title', 'Congratulations!'),
+                m('div.sub-title', points + ' of ' + selected_images.length * steps + ' points!')
               )
             )
           )
