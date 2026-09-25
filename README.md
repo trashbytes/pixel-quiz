@@ -13,13 +13,29 @@ images never leave the device.
 
 ## How to play
 
-1. Select **at least 5 images** from your device (`.jpg`, `.jpeg` or `.png`).
-2. Start the game — the first image appears heavily pixelated.
-3. A timer slowly reveals more pixels. The faster you recognise the picture,
-   the more points you keep.
-4. Tap **Reveal image** to reveal the full image, then answer **CORRECT** or
-   **WRONG**.
-5. Work through all images and see your final score.
+Pixel Quiz is perfect for birthdays, weddings and other get-togethers — a fun
+way to find out how well someone really knows their friends.
+
+**You need:**
+
+- a screen (TV, projector or monitor) — a laptop or tablet works too
+- a few photos of friends — **at least 5**
+- one person, or a whole team, ready to guess
+
+**The game:**
+
+1. Select **at least 5 images** from your device (`.jpg`, `.jpeg` or `.png`) and
+   start the game. The first photo appears heavily pixelated.
+2. While the timer runs, the player(s) try to guess who is in the picture.
+3. The longer they take, the more the image reveals itself — and the fewer points
+   they keep.
+4. As soon as someone shouts a name (or "stop"), tap the image to pause the
+   timer, then reveal the full picture with **Reveal image**.
+5. Were they right? Tap **CORRECT** or **WRONG** to score the round.
+6. Once every photo has been played, the game shows a final score.
+
+A great way to hang rewards or forfeits off point thresholds — or just play for
+fun.
 
 ---
 
