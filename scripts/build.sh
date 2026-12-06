@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 version="${1:-$(date +%s)}"
 
-cat js/mithril.js js/pica.js js/image-blob-reduce.js js/background.js js/fit.js js/app.js \
+cat js/mithril.js js/pica.js js/image-blob-reduce.js js/background.js js/fit.js js/i18n.js js/app.js \
   | npx --yes esbuild --minify --loader=js --log-level=warning > main.min.js
 
 npx --yes sass css/main.scss main.min.css --no-source-map --style=compressed --quiet

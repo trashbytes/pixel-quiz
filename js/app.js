@@ -460,16 +460,7 @@ function Home() {
         },
         m(
           'div.settings-head',
-          m('h2.settings-title', 'Settings'),
-          m(
-            'button.settings-close',
-            {
-              class: 'clickable mdi mdi-close',
-              'aria-label': 'Close settings',
-              onclick: close_settings,
-            },
-            'Close'
-          )
+          m('h2.settings-title', t('settings.title'))
         ),
         m(
           'div.settings-body',
@@ -477,13 +468,13 @@ function Home() {
             'div.settings-row.presets-row',
             m(
               'div.presets',
-              preset_button('Relaxed', 8, 4, 'medium'),
-              preset_button('Standard', 5, 5, 'medium'),
-              preset_button('Brutal', 3, 7, 'coarse')
+              preset_button(t('settings.preset.relaxed'), 8, 4, 'medium'),
+              preset_button(t('settings.preset.standard'), 5, 5, 'medium'),
+              preset_button(t('settings.preset.brutal'), 3, 7, 'coarse')
             )
           ),
           settings_row(
-            'Time per step',
+            t('settings.secondsPerStep'),
             [
               m('input', {
                 type: 'range',
@@ -496,13 +487,13 @@ function Home() {
                   update_setting('secondsPerStep', parseInt(e.target.value));
                 },
               }),
-              m('output.settings-value', settings.secondsPerStep + ' s'),
+              m('output.settings-value', t('settings.secondsShort', { value: settings.secondsPerStep })),
             ],
             undefined,
             'setting-seconds-per-step'
           ),
           settings_row(
-            'Reveal steps',
+            t('settings.steps'),
             [
               m('input', {
                 type: 'range',
@@ -517,17 +508,17 @@ function Home() {
               }),
               m('output.settings-value', settings.steps + ''),
             ],
-            '≈ ' + settings.secondsPerStep * settings.steps + ' s until the image is fully revealed',
+            t('settings.steps.hint', { seconds: settings.secondsPerStep * settings.steps }),
             'setting-steps'
           ),
           settings_row(
-            'Start coarseness',
+            t('settings.startCoarseness'),
             settings_seg(
               settings.startCoarseness,
               [
-                { label: 'Fine', value: 'fine' },
-                { label: 'Medium', value: 'medium' },
-                { label: 'Coarse', value: 'coarse' },
+                { label: t('settings.coarseness.fine'), value: 'fine' },
+                { label: t('settings.coarseness.medium'), value: 'medium' },
+                { label: t('settings.coarseness.coarse'), value: 'coarse' },
               ],
               function (value) {
                 update_setting('startCoarseness', value);
@@ -535,13 +526,13 @@ function Home() {
             )
           ),
           settings_row(
-            'Countdown before each image',
+            t('settings.countdown'),
             settings_seg(
               settings.countdown,
               [
-                { label: 'Off', value: 0 },
-                { label: '3 s', value: 3 },
-                { label: '5 s', value: 5 },
+                { label: t('settings.off'), value: 0 },
+                { label: t('settings.secondsShort', { value: 3 }), value: 3 },
+                { label: t('settings.secondsShort', { value: 5 }), value: 5 },
               ],
               function (value) {
                 update_setting('countdown', value);
@@ -549,7 +540,7 @@ function Home() {
             )
           ),
           settings_row(
-            'Image order',
+            t('settings.imageOrder'),
             m(
               'button.toggle',
               {
@@ -559,17 +550,20 @@ function Home() {
                 },
               },
               m('span.toggle-track', m('span.toggle-thumb')),
-              m('span.toggle-text', settings.randomOrder ? 'Random' : 'In order')
+              m(
+                'span.toggle-text',
+                settings.randomOrder ? t('settings.order.random') : t('settings.order.inOrder')
+              )
             )
           ),
           settings_row(
-            'Points lost on a wrong guess',
+            t('settings.wrongPenalty'),
             settings_seg(
               settings.wrongPenalty,
               [
-                { label: 'All left', value: 'rest' },
-                { label: '1', value: 'one' },
-                { label: 'None', value: 'none' },
+                { label: t('settings.penalty.rest'), value: 'rest' },
+                { label: t('settings.penalty.one'), value: 'one' },
+                { label: t('settings.penalty.none'), value: 'none' },
               ],
               function (value) {
                 update_setting('wrongPenalty', value);
@@ -577,14 +571,14 @@ function Home() {
             )
           ),
           settings_row(
-            'Time limit per image',
+            t('settings.timeLimit'),
             settings_seg(
               settings.timeLimit,
               [
-                { label: 'Off', value: 0 },
-                { label: '30 s', value: 30 },
-                { label: '60 s', value: 60 },
-                { label: '120 s', value: 120 },
+                { label: t('settings.off'), value: 0 },
+                { label: t('settings.secondsShort', { value: 30 }), value: 30 },
+                { label: t('settings.secondsShort', { value: 60 }), value: 60 },
+                { label: t('settings.secondsShort', { value: 120 }), value: 120 },
               ],
               function (value) {
                 update_setting('timeLimit', value);
@@ -594,11 +588,16 @@ function Home() {
         ),
         m(
           'div.settings-foot',
-          m('span.settings-note', 'Saved on this device.'),
           m(
-            'button.settings-done',
+            'button.settings-cancel',
+            { class: 'clickable mdi mdi-close', onclick: close_settings },
+            t('settings.cancel')
+          ),
+          m('span.settings-note', t('settings.note')),
+          m(
+            'button.settings-save',
             { class: 'clickable mdi mdi-check', onclick: close_settings },
-            'Done'
+            t('settings.save')
           )
         )
       )
@@ -608,8 +607,8 @@ function Home() {
   function settings_button() {
     return m('button.settings-open', {
       class: 'clickable mdi mdi-settings',
-      'aria-label': 'Settings',
-      title: 'Settings',
+      'aria-label': t('settings.open'),
+      title: t('settings.open'),
       onclick: function (event) {
         event.stopPropagation();
         open_settings();
@@ -646,19 +645,19 @@ function Home() {
                         disabled = true;
                         m.redraw();
                         if (selected_images.length < 5) {
-                          alert('Please choose at least 5 images.');
+                          alert(t('home.error.tooFew'));
                           disabled = false;
                           m.redraw();
                         } else {
                           start_game();
                         }
                       } else {
-                        alert('Please choose 5 or more images.');
+                        alert(t('home.error.none'));
                       }
                     },
                   }),
                   m('button.load-images', {
-                    text: 'Choose images',
+                    text: t('home.chooseImages'),
                     class: 'clickable mdi mdi-cursor-default',
                     disabled: disabled,
                     onclick: function () {
@@ -668,7 +667,7 @@ function Home() {
                 ]
               : [
                   m('button.start', {
-                    text: 'Start game',
+                    text: t('home.start'),
                     class: 'clickable click-next mdi mdi-arrow-right-bold',
                     onclick: function () {
                       started = true;
@@ -685,7 +684,7 @@ function Home() {
             : [
                 m(
                   'div.loading-images',
-                  m('div.label', 'Loading images ...'),
+                  m('div.label', t('home.loading')),
                   m('div.progress-bar', {
                     style: 'width: ' + progress + '%;',
                   })
@@ -753,16 +752,16 @@ function Game() {
                 )
               : undefined,
             m('div.image-counter', (current_image + 1) + ' / ' + prepared_images.length),
-            m('div.points-counter', points + ' points'),
+            m('div.points-counter', t('game.points', { points: points })),
             paused
               ? m(
                   'div.pause-screen',
                   resolved
                     ? m(
                         'div.title-wrapper',
-                        m('div.title', 'Guessed it right?'),
+                        m('div.title', t('game.pause.verdict')),
                         m('button.wrong', {
-                          text: 'WRONG',
+                          text: t('game.wrong'),
                           class: 'clickable click-prev mdi mdi-arrow-left-bold',
                           onclick: function () {
                             points -= wrong_penalty_points();
@@ -770,7 +769,7 @@ function Game() {
                           },
                         }),
                         m('button.correct', {
-                          text: 'CORRECT',
+                          text: t('game.correct'),
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             next_image();
@@ -780,9 +779,9 @@ function Game() {
                     : paused_worth
                     ? m(
                         'div.title-wrapper',
-                        m('div.title', 'Who is it?'),
+                        m('div.title', t('game.pause.who')),
                         m('button.resolve', {
-                          text: 'Reveal image',
+                          text: t('game.pause.reveal'),
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             resolve_image();
@@ -791,9 +790,9 @@ function Game() {
                       )
                     : m(
                         'div.title-wrapper',
-                        m('div.title', 'No idea ...'),
+                        m('div.title', t('game.pause.noIdea')),
                         m('button.resolve', {
-                          text: 'Next image',
+                          text: t('game.pause.next'),
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
                             next_image();
@@ -828,8 +827,14 @@ function GameOver() {
               'div.pause-screen',
               m(
                 'div.title-wrapper',
-                m('div.title', 'Congratulations!'),
-                m('div.sub-title', points + ' of ' + prepared_images.length * settings.steps + ' points!')
+                m('div.title', t('gameover.title')),
+                m(
+                  'div.sub-title',
+                  t('gameover.score', {
+                    points: points,
+                    total: prepared_images.length * settings.steps,
+                  })
+                )
               )
             )
           )

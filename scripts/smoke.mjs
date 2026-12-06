@@ -149,10 +149,19 @@ async function main() {
   await sleep(200);
   record('stillOpenAfterScrim', await cdp.eval("!!document.querySelector('.settings-overlay')"));
   check('scrim click keeps overlay open', out.stillOpenAfterScrim === true);
-  await cdp.eval("document.querySelector('.settings-done').click()");
+
+  // Cancel must close the overlay too, without touching the stored settings
+  await cdp.eval("document.querySelector('.settings-cancel').click()");
+  await sleep(200);
+  record('closedAfterCancel', await cdp.eval("!document.querySelector('.settings-overlay')"));
+  check('Cancel closes overlay', out.closedAfterCancel === true);
+  record('storedAfterCancel', await cdp.eval("localStorage.getItem('pixel-quiz-settings')"));
+  await cdp.eval("document.querySelector('.settings-open').click()");
+  await sleep(200);
+  await cdp.eval("document.querySelector('.settings-save').click()");
   await sleep(250);
-  record('closedAfterDone', await cdp.eval("!document.querySelector('.settings-overlay')"));
-  check('Done closes overlay', out.closedAfterDone === true);
+  record('closedAfterSave', await cdp.eval("!document.querySelector('.settings-overlay')"));
+  check('Save closes overlay', out.closedAfterSave === true);
 
   // ---- five images, then start
   const doc = await cdp.send('DOM.getDocument', { depth: -1 });

@@ -47,6 +47,7 @@ fun.
 - 🧩 Progressive pixelation, revealed block by block on a timer
 - ⚙️ Pre-game settings overlay: reveal speed, step count, start coarseness, countdown, image order,
   wrong-guess penalty and per-image time limit — plus three presets (Relaxed / Standard / Brutal)
+- 🌍 English and German UI, picked from the browser language (English fallback)
 - 🏆 Scoring based on how few reveal steps you needed
 - ⏸️ Pause screen with right/wrong guessing flow
 - 🖥️ Fullscreen mode for playing on a TV or projector
@@ -97,7 +98,8 @@ scripts/build.sh 660        # explicit cache-busting version
 ```
 
 `main.min.js` concatenates `js/mithril.js`, `js/pica.js`, `js/image-blob-reduce.js`,
-`js/background.js`, `js/fit.js` and `js/app.js` and minifies the result with esbuild;
+`js/background.js`, `js/fit.js`, `js/i18n.js` and `js/app.js` and minifies the result with esbuild
+(`js/i18n.js` must stay ahead of `js/app.js`);
 `main.min.css` is compiled from `css/main.scss`. All application code lives in `js/app.js`.
 
 ### Running locally
