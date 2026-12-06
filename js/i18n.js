@@ -30,6 +30,9 @@ var I18N = {
     'settings.penalty.one': '1',
     'settings.penalty.none': 'None',
     'settings.timeLimit': 'Time limit per image',
+    'settings.language': 'Language',
+    'settings.language.auto': 'Auto',
+    'settings.language.hint': 'Auto follows the browser language (detected: {name}).',
     'home.chooseImages': 'Choose images',
     'home.start': 'Start game',
     'home.loading': 'Loading images ...',
@@ -73,6 +76,9 @@ var I18N = {
     'settings.penalty.one': '1',
     'settings.penalty.none': 'Keine',
     'settings.timeLimit': 'Zeitlimit pro Bild',
+    'settings.language': 'Sprache',
+    'settings.language.auto': 'Auto',
+    'settings.language.hint': 'Auto folgt der Browsersprache (erkannt: {name}).',
     'home.chooseImages': 'Bilder wählen',
     'home.start': 'Spiel starten',
     'home.loading': 'Bilder werden geladen ...',
@@ -115,7 +121,53 @@ function detect_language() {
   return FALLBACK_LANGUAGE;
 }
 
-var language = detect_language();
+var LANGUAGE_KEY = 'pixel-quiz-language';
+
+// Language names are endonyms on purpose: the picker shows every language in its own script so a
+// visitor who cannot read the current UI language can still find theirs.
+var LANGUAGE_NAMES = {
+  en: 'English',
+  de: 'Deutsch',
+};
+
+// The detected browser language stays the default; an explicit choice overrides it and is remembered
+// separately from the game settings, because this file loads before app.js reads its settings object.
+var detected_language = detect_language();
+
+function supported_language(code) {
+  return typeof code === 'string' && Object.prototype.hasOwnProperty.call(I18N, code) ? code : null;
+}
+
+function read_language_choice() {
+  var stored = null;
+  try {
+    stored = localStorage.getItem(LANGUAGE_KEY);
+  } catch (err) {
+    stored = null;
+  }
+  return supported_language(stored) || 'auto';
+}
+
+var language_choice = read_language_choice();
+var language = language_choice === 'auto' ? detected_language : language_choice;
+
+// Switches the UI language for this session and remembers the choice; 'auto' hands control back to the
+// browser's own preference.
+function set_language(choice) {
+  if (choice !== 'auto' && !supported_language(choice)) {
+    return;
+  }
+  language_choice = choice;
+  language = choice === 'auto' ? detected_language : choice;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, choice);
+  } catch (err) {
+    // Storage can be unavailable; the choice still applies to this page view.
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = language;
+  }
+}
 
 // Looks a key up in the active language, then in the fallback language, then returns the key itself so
 // a missing string is visible in development instead of rendering nothing.

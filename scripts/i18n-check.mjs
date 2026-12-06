@@ -106,6 +106,41 @@ async function run() {
     await shot('pq-i18n-de');
   });
 
+  console.log('Language override in the settings overlay (de browser -> English):');
+  await withBrowser(['de-DE', 'de'], async ({ evaluate, shot }) => {
+    await evaluate('document.querySelector(".settings-open").click()');
+    await sleep(250);
+    const rows = await evaluate('Array.from(document.querySelectorAll(".settings-label")).map(function (n) { return n.textContent; })');
+    check('language row present, last', rows[rows.length - 1] === 'Sprache', rows[rows.length - 1]);
+    const active = await evaluate('document.querySelectorAll(".settings-body .seg")[4].querySelector("[aria-pressed=true]").textContent');
+    check('auto selected by default', active === 'Auto', active);
+    check('hint names the detected language', /Deutsch/.test(await evaluate('document.querySelector(".settings-body .settings-hint:last-of-type") ? Array.from(document.querySelectorAll(".settings-hint")).pop().textContent : ""')));
+
+    // pick English explicitly
+    await evaluate('document.querySelectorAll(".settings-body .seg")[4].children[1].click()');
+    await sleep(300);
+    check('UI switched to English', (await evaluate('document.querySelector(".settings-title").textContent')) === 'Settings');
+    check('html lang switched', (await evaluate('document.documentElement.lang')) === 'en');
+    check('language row is English now', (await evaluate('Array.from(document.querySelectorAll(".settings-label")).pop().textContent')) === 'Language');
+    check('choice persisted', (await evaluate('localStorage.getItem("pixel-quiz-language")')) === 'en');
+    check('game settings untouched', /"secondsPerStep"/.test(await evaluate('localStorage.getItem("pixel-quiz-settings")')));
+
+    // reload keeps it
+    await evaluate('location.reload()');
+    await sleep(1400);
+    check('choice survives reload', (await evaluate('document.documentElement.lang')) === 'en');
+    check('home button still English', (await evaluate("getComputedStyle(document.querySelector('.load-images'), '::after').content")).replace(/^"|"$/g, '') === 'Choose images');
+
+    // back to auto -> German again
+    await evaluate('document.querySelector(".settings-open").click()');
+    await sleep(250);
+    await evaluate('document.querySelectorAll(".settings-body .seg")[4].children[0].click()');
+    await sleep(300);
+    check('auto restores German', (await evaluate('document.querySelector(".settings-title").textContent')) === 'Einstellungen');
+    check('auto persisted', (await evaluate('localStorage.getItem("pixel-quiz-language")')) === 'auto');
+    await shot('pq-i18n-picker');
+  });
+
   console.log('English browser (en-US):');
   await withBrowser(['en-US', 'en'], async ({ evaluate }) => {
     check('html lang is en', (await evaluate('document.documentElement.lang')) === 'en');

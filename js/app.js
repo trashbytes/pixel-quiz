@@ -584,6 +584,22 @@ function Home() {
                 update_setting('timeLimit', value);
               }
             )
+          ),
+          settings_row(
+            t('settings.language'),
+            settings_seg(
+              language_choice,
+              [
+                { label: t('settings.language.auto'), value: 'auto' },
+                { label: LANGUAGE_NAMES.en, value: 'en' },
+                { label: LANGUAGE_NAMES.de, value: 'de' },
+              ],
+              function (value) {
+                set_language(value);
+                m.redraw();
+              }
+            ),
+            t('settings.language.hint', { name: LANGUAGE_NAMES[detected_language] })
           )
         ),
         m(
