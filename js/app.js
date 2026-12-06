@@ -38,10 +38,12 @@ var SETTINGS_DEFAULTS = {
   timeLimit: 0,
 };
 
+// Multipliers on the original 1.75 baseline: medium reproduces the 2021 look exactly, fine halves the
+// block size (image resolves sooner), coarse nearly doubles it.
 var COARSENESS_FACTORS = {
-  fine: 1.0,
+  fine: 0.875,
   medium: 1.75,
-  coarse: 3.0,
+  coarse: 3.5,
 };
 
 function clamp_setting_number(value, min, max, fallback) {
@@ -240,9 +242,16 @@ var countdown_active = false;
 var countdown_value = 0;
 var countdown_loop;
 
+// The 2021 code interpolated over a fixed five steps: width / current_worth / 5 / 1.75. That curve is
+// the tuned reference, so the divisors are anchored to it: the first frame is always 5 * 5 * factor and
+// the last pixelated frame is always 1 * 5 * factor, no matter how many steps are configured. A higher
+// step count only adds sampling points between those two ends. Keep it linear in the remaining worth --
+// a quadratic curve happens to match the first frame and then resolves far too fast.
+var REFERENCE_STEPS = 5;
+
 function pixel_divisor(level) {
   var remaining = settings.steps - level;
-  return remaining * remaining * COARSENESS_FACTORS[settings.startCoarseness];
+  return remaining * REFERENCE_STEPS * COARSENESS_FACTORS[settings.startCoarseness];
 }
 
 function shuffle_images(list) {

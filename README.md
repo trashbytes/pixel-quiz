@@ -59,6 +59,11 @@ fun.
 
 ## How it works
 
+The reveal curve is the tuned part of the game: the canvas shrinks linearly with the remaining worth,
+`width / remaining * 5 * coarseness`, so five steps produce 23, 29, 39, 59 and 117 px for a 1024 px
+source. The start and end of that curve are fixed; a different step count only adds sampling points in
+between. `scripts/pixelation-check.mjs` pins it.
+
 Images are downscaled to a maximum of 1024px with
 [image-blob-reduce](https://github.com/nodeca/image-blob-reduce), then rendered
 to a canvas that is progressively resized with
