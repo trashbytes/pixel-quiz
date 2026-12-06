@@ -405,9 +405,10 @@ img {
     border-bottom: none;
   }
   // the language row keeps the full width right under the presets
-  .settings-row.presets-row + .settings-row {
+  // the language row sits above the presets and spans the panel; the presets keep a row of their own
+  .settings-row:first-child,
+  .settings-row.presets-row {
     grid-column: 1 / -1;
-    border-bottom: 1px solid $line;
   }
   .settings-hint {
     margin-top: 8px;
@@ -492,8 +493,10 @@ img {
 .select-wrap {
   position: relative;
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  max-width: 260px;
+  // a CSS triangle as the dropdown chevron (the native one is suppressed via appearance: none);
+  // the borders draw the arrow, not a card accent
   &:after {
     content: '';
     position: absolute;

@@ -441,15 +441,6 @@ function Home() {
         ),
         m(
           'div.settings-body',
-          m(
-            'div.settings-row.presets-row',
-            m(
-              'div.presets',
-              preset_button(t('settings.preset.relaxed'), 8, 4, 'medium'),
-              preset_button(t('settings.preset.standard'), 5, 5, 'medium'),
-              preset_button(t('settings.preset.brutal'), 3, 7, 'coarse')
-            )
-          ),
           settings_row(
             t('settings.language'),
             m(
@@ -478,6 +469,15 @@ function Home() {
             ),
             t('settings.language.hint', { name: LANGUAGE_NAMES[detected_language] }),
             'setting-language'
+          ),
+          m(
+            'div.settings-row.presets-row',
+            m(
+              'div.presets',
+              preset_button(t('settings.preset.relaxed'), 8, 4, 'medium'),
+              preset_button(t('settings.preset.standard'), 5, 5, 'medium'),
+              preset_button(t('settings.preset.brutal'), 3, 7, 'coarse')
+            )
           ),
           settings_row(
             t('settings.secondsPerStep'),
