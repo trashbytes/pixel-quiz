@@ -214,6 +214,7 @@ async function main() {
   const drop = parseInt(out.pointsBefore) - parseInt(out.pointsAfterWrong);
   record('penaltyApplied', drop);
   check('wrong guess subtracts the frozen remaining worth, not the reset one', drop >= 3, drop);
+  check('penalty is exactly the frozen worth', drop === 6, drop);
 
   console.log(JSON.stringify(out, null, 2));
   console.log(failures === 0 ? 'SMOKE OK' : 'SMOKE FAILED: ' + failures + ' assertion(s)');

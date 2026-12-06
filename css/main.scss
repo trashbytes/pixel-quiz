@@ -404,10 +404,10 @@ img {
     padding: 13px 0;
     border-bottom: none;
   }
-  // eight rows below the presets would leave the last one alone in the left column; the language row
-  // sits next to the time limit instead so the grid stays balanced
-  .settings-row.presets-row ~ .settings-row:nth-last-child(2) {
-    grid-column: auto;
+  // the language row keeps the full width right under the presets
+  .settings-row.presets-row + .settings-row {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid $line;
   }
   .settings-hint {
     margin-top: 8px;
@@ -488,6 +488,50 @@ img {
   gap: 8px;
   width: 100%;
   min-width: 0;
+}
+.select-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  &:after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    margin-top: -3px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid rgba(255, 255, 255, 0.75);
+    pointer-events: none;
+  }
+}
+.settings-select {
+  appearance: none;
+  width: 100%;
+  padding: 9px 34px 9px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid $line;
+  border-radius: 2px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+  &:focus-visible {
+    outline: 2px solid $orange;
+    outline-offset: 2px;
+  }
+  // the native dropdown list is drawn by the OS, so only the colours can be themed
+  option {
+    color: #fff;
+    background-color: $panel;
+  }
 }
 .settings-body {
   input[type='range'] {

@@ -34,8 +34,6 @@ var SETTINGS_DEFAULTS = {
   startCoarseness: 'medium',
   countdown: 3,
   randomOrder: true,
-  wrongPenalty: 'rest',
-  timeLimit: 0,
 };
 
 // Multipliers on the original 1.75 baseline: medium reproduces the 2021 look exactly, fine halves the
@@ -78,19 +76,6 @@ function normalize_settings(raw) {
       typeof source.randomOrder === 'boolean'
         ? source.randomOrder
         : SETTINGS_DEFAULTS.randomOrder,
-    wrongPenalty:
-      source.wrongPenalty === 'rest' ||
-      source.wrongPenalty === 'one' ||
-      source.wrongPenalty === 'none'
-        ? source.wrongPenalty
-        : SETTINGS_DEFAULTS.wrongPenalty,
-    timeLimit:
-      source.timeLimit === 0 ||
-      source.timeLimit === 30 ||
-      source.timeLimit === 60 ||
-      source.timeLimit === 120
-        ? source.timeLimit
-        : SETTINGS_DEFAULTS.timeLimit,
   };
 }
 
@@ -222,7 +207,6 @@ var current_image = 0;
 var current_worth = settings.steps;
 var paused_worth = 0;
 var render_level = 0;
-var image_elapsed = 0;
 
 var selected_images = [];
 var prepared_images = [];
@@ -337,7 +321,6 @@ function reset_round_state() {
   current_worth = settings.steps;
   paused_worth = 0;
   render_level = 0;
-  image_elapsed = 0;
   resolved = false;
   paused = false;
   timer_display = 100;
@@ -368,12 +351,7 @@ function start_game_loop() {
   loop = setInterval(function () {
     if (!processing) {
       timer -= 4;
-      image_elapsed += 4;
       timer_display = 100 - (timer / reset_timer(true)) * 100;
-      if (settings.timeLimit > 0 && image_elapsed >= settings.timeLimit * 1000) {
-        pause_round();
-        return;
-      }
       m.redraw();
       if (timer < 4) {
         reset_timer();
@@ -426,16 +404,6 @@ function pause_round() {
   m.redraw();
 }
 
-function wrong_penalty_points() {
-  if (settings.wrongPenalty === 'one') {
-    return 1;
-  }
-  if (settings.wrongPenalty === 'none') {
-    return 0;
-  }
-  return paused_worth;
-}
-
 function Home() {
   close_fullscreen();
   var file_select;
@@ -481,6 +449,35 @@ function Home() {
               preset_button(t('settings.preset.standard'), 5, 5, 'medium'),
               preset_button(t('settings.preset.brutal'), 3, 7, 'coarse')
             )
+          ),
+          settings_row(
+            t('settings.language'),
+            m(
+              'div.select-wrap',
+              m(
+                'select.settings-select',
+                {
+                  id: 'setting-language',
+                  onchange: function (e) {
+                    set_language(e.target.value);
+                    m.redraw();
+                  },
+                },
+                [
+                  { value: 'auto', label: t('settings.language.auto') + ' (' + LANGUAGE_NAMES[detected_language] + ')' },
+                  { value: 'en', label: LANGUAGE_NAMES.en },
+                  { value: 'de', label: LANGUAGE_NAMES.de },
+                ].map(function (option) {
+                  return m(
+                    'option',
+                    { value: option.value, selected: language_choice === option.value },
+                    option.label
+                  );
+                })
+              )
+            ),
+            t('settings.language.hint', { name: LANGUAGE_NAMES[detected_language] }),
+            'setting-language'
           ),
           settings_row(
             t('settings.secondsPerStep'),
@@ -565,51 +562,6 @@ function Home() {
               )
             )
           ),
-          settings_row(
-            t('settings.wrongPenalty'),
-            settings_seg(
-              settings.wrongPenalty,
-              [
-                { label: t('settings.penalty.rest'), value: 'rest' },
-                { label: t('settings.penalty.one'), value: 'one' },
-                { label: t('settings.penalty.none'), value: 'none' },
-              ],
-              function (value) {
-                update_setting('wrongPenalty', value);
-              }
-            )
-          ),
-          settings_row(
-            t('settings.timeLimit'),
-            settings_seg(
-              settings.timeLimit,
-              [
-                { label: t('settings.off'), value: 0 },
-                { label: t('settings.secondsShort', { value: 30 }), value: 30 },
-                { label: t('settings.secondsShort', { value: 60 }), value: 60 },
-                { label: t('settings.secondsShort', { value: 120 }), value: 120 },
-              ],
-              function (value) {
-                update_setting('timeLimit', value);
-              }
-            )
-          ),
-          settings_row(
-            t('settings.language'),
-            settings_seg(
-              language_choice,
-              [
-                { label: t('settings.language.auto'), value: 'auto' },
-                { label: LANGUAGE_NAMES.en, value: 'en' },
-                { label: LANGUAGE_NAMES.de, value: 'de' },
-              ],
-              function (value) {
-                set_language(value);
-                m.redraw();
-              }
-            ),
-            t('settings.language.hint', { name: LANGUAGE_NAMES[detected_language] })
-          )
         ),
         m(
           'div.settings-foot',
@@ -789,7 +741,7 @@ function Game() {
                           text: t('game.wrong'),
                           class: 'clickable click-prev mdi mdi-arrow-left-bold',
                           onclick: function () {
-                            points -= wrong_penalty_points();
+                            points -= paused_worth;
                             next_image();
                           },
                         }),

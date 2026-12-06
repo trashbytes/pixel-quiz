@@ -96,12 +96,14 @@ async function run() {
     check('title translated', (await evaluate('document.querySelector(".settings-title").textContent')) === 'Einstellungen');
     check('no Close button in the header', (await evaluate('!document.querySelector(".settings-close")')) === true);
     const labels = await evaluate('Array.from(document.querySelectorAll(".settings-label")).map(function (n) { return n.textContent; })');
-    check('all labels are German', labels[0] === 'Zeit pro Stufe' && labels[6] === 'Zeitlimit pro Bild', labels);
+    check('all labels are German', labels[0] === 'Sprache' && labels[1] === 'Zeit pro Stufe', labels);
+    check('no penalty row in German UI', labels.every(function (l) { return !/Punkteabzug/.test(l); }), labels);
+    check('no time limit row in German UI', labels.every(function (l) { return !/Zeitlimit/.test(l); }), labels);
     check('presets translated', JSON.stringify(await evaluate('Array.from(document.querySelectorAll(".preset")).map(function (n) { return n.textContent; })')) === JSON.stringify(['Entspannt', 'Standard', 'Brutal']));
     check('cancel button present', (await evaluate('(document.querySelector(".settings-cancel") || {}).textContent')) === 'Abbrechen');
     check('save button present', (await evaluate('(document.querySelector(".settings-save") || {}).textContent')) === 'Speichern');
     check('done button gone', (await evaluate('!document.querySelector(".settings-done")')) === true);
-    check('hint translated and interpolated', /etwa \d+ s, bis das Bild/.test(await evaluate('document.querySelector(".settings-hint").textContent')));
+    check('steps hint translated and interpolated', /etwa \d+ s, bis das Bild/.test(await evaluate('(function () { var row = Array.from(document.querySelectorAll(".settings-row")).find(function (r) { return /Aufdeck-Stufen/.test(r.textContent); }); return row.querySelector(".settings-hint").textContent; })()')));
     check('coarseness translated', JSON.stringify(await evaluate('Array.from(document.querySelectorAll(".settings-row")).find(function (r) { return /Verpixelung zu Beginn/.test(r.textContent); }).querySelectorAll(".seg button")[0].textContent')) === JSON.stringify('Fein'));
     await shot('pq-i18n-de');
   });
@@ -111,17 +113,18 @@ async function run() {
     await evaluate('document.querySelector(".settings-open").click()');
     await sleep(250);
     const rows = await evaluate('Array.from(document.querySelectorAll(".settings-label")).map(function (n) { return n.textContent; })');
-    check('language row present, last', rows[rows.length - 1] === 'Sprache', rows[rows.length - 1]);
-    const active = await evaluate('document.querySelectorAll(".settings-body .seg")[4].querySelector("[aria-pressed=true]").textContent');
-    check('auto selected by default', active === 'Auto', active);
-    check('hint names the detected language', /Deutsch/.test(await evaluate('document.querySelector(".settings-body .settings-hint:last-of-type") ? Array.from(document.querySelectorAll(".settings-hint")).pop().textContent : ""')));
+    check('language row sits at the top', rows[0] === 'Sprache', rows[0]);
+    const selectState = await evaluate('(function () { var sel = document.querySelector(".settings-select"); return { value: sel.value, text: sel.options[sel.selectedIndex].textContent }; })()');
+    check('auto selected by default', selectState.value === 'auto', selectState);
+    check('auto names the detected language', /Deutsch/.test(selectState.text), selectState.text);
+    check('hint names the detected language', /Deutsch/.test(await evaluate('(function () { var row = Array.from(document.querySelectorAll(".settings-row")).find(function (r) { return r.querySelector(".settings-select"); }); return row.querySelector(".settings-hint").textContent; })()')));
 
     // pick English explicitly
-    await evaluate('document.querySelectorAll(".settings-body .seg")[4].children[1].click()');
+    await evaluate('(function () { var sel = document.querySelector(".settings-select"); sel.value = "en"; sel.dispatchEvent(new Event("change", { bubbles: true })); })()');
     await sleep(300);
     check('UI switched to English', (await evaluate('document.querySelector(".settings-title").textContent')) === 'Settings');
     check('html lang switched', (await evaluate('document.documentElement.lang')) === 'en');
-    check('language row is English now', (await evaluate('Array.from(document.querySelectorAll(".settings-label")).pop().textContent')) === 'Language');
+    check('language row is English now', (await evaluate('document.querySelector(".settings-label").textContent')) === 'Language');
     check('choice persisted', (await evaluate('localStorage.getItem("pixel-quiz-language")')) === 'en');
     check('game settings untouched', /"secondsPerStep"/.test(await evaluate('localStorage.getItem("pixel-quiz-settings")')));
 
@@ -134,7 +137,7 @@ async function run() {
     // back to auto -> German again
     await evaluate('document.querySelector(".settings-open").click()');
     await sleep(250);
-    await evaluate('document.querySelectorAll(".settings-body .seg")[4].children[0].click()');
+    await evaluate('(function () { var sel = document.querySelector(".settings-select"); sel.value = "auto"; sel.dispatchEvent(new Event("change", { bubbles: true })); })()');
     await sleep(300);
     check('auto restores German', (await evaluate('document.querySelector(".settings-title").textContent')) === 'Einstellungen');
     check('auto persisted', (await evaluate('localStorage.getItem("pixel-quiz-language")')) === 'auto');

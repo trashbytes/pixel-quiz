@@ -45,8 +45,8 @@ fun.
 
 - 🖼️ Build a quiz from 5+ of your own photos
 - 🧩 Progressive pixelation, revealed block by block on a timer
-- ⚙️ Pre-game settings overlay: reveal speed, step count, start coarseness, countdown, image order,
-  wrong-guess penalty and per-image time limit — plus three presets (Relaxed / Standard / Brutal)
+- ⚙️ Pre-game settings overlay: reveal speed, step count, start coarseness, countdown and image order —
+  plus three presets (Relaxed / Standard / Brutal)
 - 🌍 English and German UI, picked from the browser language (English fallback) and overridable in the
   settings overlay (Auto / English / Deutsch)
 - 🏆 Scoring based on how few reveal steps you needed
