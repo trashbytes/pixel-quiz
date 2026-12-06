@@ -30,7 +30,9 @@ way to find out how well someone really knows their friends.
 3. The longer they take, the more the image reveals itself — and the fewer points
    they keep.
 4. As soon as someone shouts a name (or "stop"), tap the image to pause the
-   timer, then reveal the full picture with **Reveal image**.
+   timer. Pausing resets the picture to its most pixelated state, so a pause
+   never buys extra information; then reveal the full picture with
+   **Reveal image**.
 5. Were they right? Tap **CORRECT** or **WRONG** to score the round.
 6. Once every photo has been played, the game shows a final score.
 
@@ -43,6 +45,8 @@ fun.
 
 - 🖼️ Build a quiz from 5+ of your own photos
 - 🧩 Progressive pixelation, revealed block by block on a timer
+- ⚙️ Pre-game settings overlay: reveal speed, step count, start coarseness, countdown, image order,
+  wrong-guess penalty and per-image time limit — plus three presets (Relaxed / Standard / Brutal)
 - 🏆 Scoring based on how few reveal steps you needed
 - ⏸️ Pause screen with right/wrong guessing flow
 - 🖥️ Fullscreen mode for playing on a TV or projector
@@ -82,6 +86,19 @@ css/                SCSS sources & icon webfont
 js/                 JS sources (app.js, background.js, ...)
 images/             App assets (icons, cover image)
 ```
+
+### Build
+
+`index.html` only loads `main.min.js` and `main.min.css`. Both are built from the sources:
+
+```bash
+scripts/build.sh            # rebuilds both bundles and bumps the ?v= cache version
+scripts/build.sh 660        # explicit cache-busting version
+```
+
+`main.min.js` concatenates `js/mithril.js`, `js/pica.js`, `js/image-blob-reduce.js`,
+`js/background.js`, `js/fit.js` and `js/app.js` and minifies the result with esbuild;
+`main.min.css` is compiled from `css/main.scss`. All application code lives in `js/app.js`.
 
 ### Running locally
 

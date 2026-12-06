@@ -3,6 +3,11 @@
 $red: #ee481e;
 $orange: #ff6600;
 $green: #1fbb39;
+$ink: #111;
+$panel: #131313;
+$line: rgba(255, 255, 255, 0.12);
+$muted: #9b9b9b;
+$accent-ink: #241600;
 *,
 *:before,
 *:after {
@@ -305,4 +310,401 @@ img {
   background-color: #000;
   color: #fff;
   top: 0 !important;
+}
+
+// SETTINGS OVERLAY
+.settings-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: rgba(0, 0, 0, 0.72);
+  cursor: default;
+}
+.settings-panel {
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: $panel;
+  color: #fff;
+  border-radius: 3px;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.8), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
+  overflow: hidden;
+  cursor: auto;
+  outline: none;
+  &:focus {
+    outline: none;
+  }
+}
+.settings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px 28px 18px;
+  border-bottom: 1px solid $line;
+}
+.settings-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: bold;
+  letter-spacing: -0.01em;
+}
+.settings-close {
+  @include button($ink);
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  height: 38px;
+  line-height: 38px;
+  font-size: 14px;
+  margin-left: 0;
+  transform: none;
+  float: none;
+  &:after {
+    background-color: transparent;
+    box-shadow: none;
+    color: $muted;
+    padding: 0 14px 0 10px;
+  }
+  &.mdi:before {
+    background-color: transparent;
+    width: 34px;
+    line-height: 36px;
+    top: 0;
+    right: 0;
+  }
+  &:hover:after {
+    color: #fff;
+  }
+}
+.settings-body {
+  padding: 6px 28px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    border: 3px solid $panel;
+  }
+}
+.settings-row {
+  padding: 15px 0;
+  border-bottom: 1px solid $line;
+  &:last-child {
+    border-bottom: none;
+  }
+  &.presets-row {
+    padding-top: 18px;
+    border-bottom: 1px solid $line;
+  }
+}
+// On a wide, tall screen the rows below the presets sit in two columns, so the whole panel fits a
+// 16:9 party screen without scrolling. Narrow or short viewports keep the single-column list.
+@media (min-width: 700px) and (min-height: 620px) {
+  .settings-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 34px;
+    align-items: start;
+  }
+  .settings-row.presets-row {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid $line;
+  }
+  .settings-row.presets-row ~ .settings-row {
+    grid-column: auto;
+    padding: 16px 0;
+    border-bottom: none;
+  }
+  .settings-hint {
+    margin-top: 8px;
+  }
+}
+.settings-label {
+  display: block;
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 12px;
+  letter-spacing: 0.01em;
+}
+.settings-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.settings-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: $muted;
+}
+.settings-value {
+  flex: 0 0 52px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: $orange;
+}
+.presets {
+  display: flex;
+  gap: 8px;
+}
+.preset,
+.seg button {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  font-family: inherit;
+  color: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid $line;
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s linear, color 0.12s linear, border-color 0.12s linear;
+  &:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+  &:focus-visible {
+    outline: 2px solid $orange;
+    outline-offset: 2px;
+  }
+  &[aria-pressed='true'] {
+    color: $accent-ink;
+    background-color: $orange;
+    border-color: $orange;
+    &:hover {
+      color: $accent-ink;
+      background-color: tint($orange, 12);
+    }
+  }
+}
+.seg {
+  display: flex;
+  gap: 8px;
+}
+.settings-body {
+  input[type='range'] {
+    appearance: none;
+    flex: 1 1 auto;
+    height: 4px;
+    margin: 0;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.16);
+    cursor: pointer;
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: $orange;
+      border: 3px solid $panel;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+    &::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: $orange;
+      border: 3px solid $panel;
+    }
+    &:focus-visible {
+      outline: 2px solid $orange;
+      outline-offset: 6px;
+    }
+  }
+  .toggle {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.78);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid $orange;
+      outline-offset: 4px;
+    }
+  }
+  .toggle-track {
+    position: relative;
+    display: block;
+    width: 46px;
+    height: 24px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.16);
+    transition: background-color 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: #ddd;
+    transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .toggle[aria-pressed='true'] {
+    color: #fff;
+    .toggle-track {
+      background-color: $orange;
+    }
+    .toggle-thumb {
+      background-color: #fff;
+      transform: translateX(22px);
+    }
+  }
+  .toggle-text {
+    min-width: 62px;
+    text-align: left;
+  }
+}
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px 22px;
+  border-top: 1px solid $line;
+}
+.settings-note {
+  font-size: 12px;
+  color: $muted;
+}
+.settings-done {
+  @include button($green);
+  margin-left: 0;
+  transform: none;
+  float: none;
+  height: 42px;
+  line-height: 42px;
+  font-size: 15px;
+  &:after {
+    padding: 0 18px 0 14px;
+  }
+}
+.settings-open {
+  @include button(#3d3d3d);
+  float: none;
+  margin-left: 50%;
+  transform: translateX(-50%);
+  margin-top: 14px;
+  height: 42px;
+  line-height: 42px;
+  font-size: 14px;
+  min-width: 50%;
+}
+.countdown {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  &:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.55);
+  }
+}
+.countdown-number {
+  position: relative;
+  font-size: 160px;
+  line-height: 1;
+  font-weight: bold;
+  color: $orange;
+  font-variant-numeric: tabular-nums;
+  @include text-shadow();
+  animation: countdown-pop 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes countdown-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.86;
+    transform: scale(1);
+  }
+}
+@media (max-width: 600px) {
+  .settings-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+  .settings-panel {
+    max-width: none;
+    border-radius: 0;
+  }
+  .settings-head {
+    padding: 20px 20px 14px;
+  }
+  .settings-title {
+    font-size: 22px;
+  }
+  .settings-body {
+    padding: 4px 20px 4px;
+  }
+  .settings-foot {
+    padding: 16px 20px 20px;
+  }
+  .settings-row {
+    padding: 14px 0;
+  }
+  .presets,
+  .seg {
+    flex-wrap: wrap;
+  }
+  .seg button {
+    padding: 11px 8px;
+    font-size: 12px;
+  }
+  .settings-done {
+    height: 44px;
+    line-height: 44px;
+  }
+  .countdown-number {
+    font-size: 104px;
+  }
 }

@@ -35,6 +35,7 @@ Desktop.ini
 
 # ---- Local agent instructions ----
 AGENTS.md
+.reference/
 
 # ---- Old local backups ----
 bak/

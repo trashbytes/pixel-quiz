@@ -26,7 +26,167 @@ function close_fullscreen() {
   }
 }
 
+var SETTINGS_KEY = 'pixel-quiz-settings';
+
+var SETTINGS_DEFAULTS = {
+  secondsPerStep: 5,
+  steps: 5,
+  startCoarseness: 'medium',
+  countdown: 3,
+  randomOrder: true,
+  wrongPenalty: 'rest',
+  timeLimit: 0,
+};
+
+var COARSENESS_FACTORS = {
+  fine: 1.0,
+  medium: 1.75,
+  coarse: 3.0,
+};
+
+function clamp_setting_number(value, min, max, fallback) {
+  if (typeof value !== 'number' || !isFinite(value)) {
+    return fallback;
+  }
+  var clamped = Math.min(max, Math.max(min, value));
+  return Math.round(clamped);
+}
+
+function normalize_settings(raw) {
+  var source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    secondsPerStep: clamp_setting_number(
+      source.secondsPerStep,
+      1,
+      20,
+      SETTINGS_DEFAULTS.secondsPerStep
+    ),
+    steps: clamp_setting_number(source.steps, 3, 10, SETTINGS_DEFAULTS.steps),
+    startCoarseness:
+      source.startCoarseness === 'fine' ||
+      source.startCoarseness === 'medium' ||
+      source.startCoarseness === 'coarse'
+        ? source.startCoarseness
+        : SETTINGS_DEFAULTS.startCoarseness,
+    countdown:
+      source.countdown === 0 || source.countdown === 3 || source.countdown === 5
+        ? source.countdown
+        : SETTINGS_DEFAULTS.countdown,
+    randomOrder:
+      typeof source.randomOrder === 'boolean'
+        ? source.randomOrder
+        : SETTINGS_DEFAULTS.randomOrder,
+    wrongPenalty:
+      source.wrongPenalty === 'rest' ||
+      source.wrongPenalty === 'one' ||
+      source.wrongPenalty === 'none'
+        ? source.wrongPenalty
+        : SETTINGS_DEFAULTS.wrongPenalty,
+    timeLimit:
+      source.timeLimit === 0 ||
+      source.timeLimit === 30 ||
+      source.timeLimit === 60 ||
+      source.timeLimit === 120
+        ? source.timeLimit
+        : SETTINGS_DEFAULTS.timeLimit,
+  };
+}
+
+function read_settings() {
+  var raw = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+  } catch (err) {
+    raw = null;
+  }
+  return normalize_settings(raw);
+}
+
+function save_settings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (err) {
+    // Storage can be unavailable; the in-memory settings still work.
+  }
+}
+
+var settings = read_settings();
+// Rewrite once so a partially malformed stored object gets replaced by the normalized values.
+save_settings();
+
+var settings_open = false;
+
+function update_setting(key, value) {
+  settings[key] = value;
+  save_settings();
+  m.redraw();
+}
+
+function open_settings() {
+  settings_open = true;
+  m.redraw();
+}
+
+function close_settings() {
+  settings_open = false;
+  m.redraw();
+}
+
+function is_preset(secondsPerStep, steps, startCoarseness) {
+  return (
+    settings.secondsPerStep === secondsPerStep &&
+    settings.steps === steps &&
+    settings.startCoarseness === startCoarseness
+  );
+}
+
+function apply_preset(secondsPerStep, steps, startCoarseness) {
+  settings.secondsPerStep = secondsPerStep;
+  settings.steps = steps;
+  settings.startCoarseness = startCoarseness;
+  save_settings();
+  m.redraw();
+}
+
+function preset_button(label, secondsPerStep, steps, startCoarseness) {
+  return m(
+    'button.preset',
+    {
+      'aria-pressed': is_preset(secondsPerStep, steps, startCoarseness) ? 'true' : 'false',
+      onclick: function () {
+        apply_preset(secondsPerStep, steps, startCoarseness);
+      },
+    },
+    label
+  );
+}
+
+function settings_seg(current, options, onchange) {
+  return m(
+    'div.seg',
+    options.map(function (option) {
+      return m(
+        'button',
+        {
+          'aria-pressed': current === option.value ? 'true' : 'false',
+          onclick: function () {
+            onchange(option.value);
+          },
+        },
+        option.label
+      );
+    })
+  );
+}
+
 window.onkeydown = function (press) {
+  if (press.code === 'Escape' && settings_open) {
+    close_settings();
+    return;
+  }
+  if (settings_open) {
+    return;
+  }
   if (press.code === 'ArrowLeft' || press.code === 'PageUp' || press.code === 'Period') {
     document.querySelectorAll('.click-prev').forEach(function (node) {
       node.click();
@@ -52,16 +212,15 @@ reducer._calculate_size = function (env) {
 
 var loop;
 
-var interval = 5;
-
-var steps = 5;
-
 var points = 0;
 
 var canvas;
 
 var current_image = 0;
-var current_worth = steps;
+var current_worth = settings.steps;
+var paused_worth = 0;
+var render_level = 0;
+var image_elapsed = 0;
 
 var selected_images = [];
 var prepared_images = [];
@@ -77,13 +236,35 @@ var loaded = false;
 var started = false;
 var processing = false;
 
+var countdown_active = false;
+var countdown_value = 0;
+var countdown_loop;
+
+function pixel_divisor(level) {
+  var remaining = settings.steps - level;
+  return remaining * remaining * COARSENESS_FACTORS[settings.startCoarseness];
+}
+
+function shuffle_images(list) {
+  for (var i = list.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+}
+
 function prepare_images() {
   loading = true;
-  selected_images.forEach(function (image) {
+  progress = 0;
+  var prepared_count = 0;
+  prepared_images = new Array(selected_images.length);
+  selected_images.forEach(function (image, index) {
     reducer.toCanvas(image, { max: 1024 }).then(function (canvas) {
-      prepared_images.push(canvas);
-      progress = parseInt((prepared_images.length / selected_images.length) * 100);
-      if (prepared_images.length === selected_images.length) {
+      prepared_images[index] = canvas;
+      prepared_count++;
+      progress = parseInt((prepared_count / selected_images.length) * 100);
+      if (prepared_count === selected_images.length) {
         loading = false;
         loaded = true;
       }
@@ -99,8 +280,9 @@ function render_image() {
     var image = prepared_images[current_image];
     canvas.classList.add('pixelated');
     if (!resolved && current_worth) {
-      canvas.width = image.width / current_worth / steps / 1.75;
-      canvas.height = image.height / current_worth / steps / 1.75;
+      var divisor = pixel_divisor(render_level);
+      canvas.width = Math.max(1, Math.round(image.width / divisor));
+      canvas.height = Math.max(1, Math.round(image.height / divisor));
       pica
         .resize(image, canvas, {
           quality: 0,
@@ -128,29 +310,39 @@ function resolve_image() {
 
 function reset_timer(ret) {
   if (ret) {
-    return interval * 1000;
+    return settings.secondsPerStep * 1000;
   }
-  timer = interval * 1000;
+  timer = settings.secondsPerStep * 1000;
 }
 
 function next_pixelization() {
   if (current_worth > 0) {
     current_worth--;
     points--;
+    render_level = settings.steps - current_worth;
     render_image();
   }
 }
 
+function reset_round_state() {
+  current_worth = settings.steps;
+  paused_worth = 0;
+  render_level = 0;
+  image_elapsed = 0;
+  resolved = false;
+  paused = false;
+  timer_display = 100;
+}
+
 function next_image() {
-  if (current_image < selected_images.length - 1) {
+  if (current_image < prepared_images.length - 1) {
     open_fullscreen();
     current_image++;
-    current_worth = steps;
-    resolved = false;
-    paused = false;
+    reset_round_state();
     render_image();
-    start_game_loop();
+    start_countdown();
   } else {
+    stop_countdown();
     window.location.href = '#!/gameover';
   }
 }
@@ -167,7 +359,12 @@ function start_game_loop() {
   loop = setInterval(function () {
     if (!processing) {
       timer -= 4;
+      image_elapsed += 4;
       timer_display = 100 - (timer / reset_timer(true)) * 100;
+      if (settings.timeLimit > 0 && image_elapsed >= settings.timeLimit * 1000) {
+        pause_round();
+        return;
+      }
       m.redraw();
       if (timer < 4) {
         reset_timer();
@@ -180,14 +377,239 @@ function start_game_loop() {
   }, 4);
 }
 
+function stop_countdown() {
+  if (countdown_loop) {
+    clearInterval(countdown_loop);
+    countdown_loop = null;
+  }
+  countdown_active = false;
+  countdown_value = 0;
+}
+
+function start_countdown() {
+  stop_game_loop();
+  stop_countdown();
+  if (settings.countdown > 0) {
+    countdown_active = true;
+    countdown_value = settings.countdown;
+    countdown_loop = setInterval(function () {
+      countdown_value--;
+      if (countdown_value <= 0) {
+        stop_countdown();
+        start_game_loop();
+      }
+      m.redraw();
+    }, 1000);
+  } else {
+    start_game_loop();
+  }
+}
+
+function pause_round() {
+  stop_game_loop();
+  stop_countdown();
+  paused = true;
+  paused_worth = current_worth;
+  if (paused_worth > 0 && !resolved) {
+    render_level = 0;
+    render_image();
+  }
+  m.redraw();
+}
+
+function wrong_penalty_points() {
+  if (settings.wrongPenalty === 'one') {
+    return 1;
+  }
+  if (settings.wrongPenalty === 'none') {
+    return 0;
+  }
+  return paused_worth;
+}
+
 function Home() {
   close_fullscreen();
   var file_select;
   var disabled = false;
 
   function start_game() {
-    points = selected_images.length * steps;
+    points = selected_images.length * settings.steps;
     prepare_images();
+  }
+
+  function settings_row(label, control, hint, label_for) {
+    var label_attrs = label_for ? { for: label_for } : {};
+    return m(
+      'div.settings-row',
+      m('label.settings-label', label_attrs, label),
+      m('div.settings-control', control),
+      hint ? m('div.settings-hint', hint) : undefined
+    );
+  }
+
+  function settings_overlay() {
+    return m(
+      'div.settings-overlay',
+      m(
+        'div.settings-panel',
+        {
+          tabindex: '-1',
+          oncreate: function (vnode) {
+            vnode.dom.focus();
+          },
+        },
+        m(
+          'div.settings-head',
+          m('h2.settings-title', 'Settings'),
+          m('button.settings-close', {
+            text: 'Close',
+            class: 'clickable mdi mdi-close',
+            onclick: close_settings,
+          })
+        ),
+        m(
+          'div.settings-body',
+          m(
+            'div.settings-row.presets-row',
+            m(
+              'div.presets',
+              preset_button('Relaxed', 8, 4, 'medium'),
+              preset_button('Standard', 5, 5, 'medium'),
+              preset_button('Brutal', 3, 7, 'coarse')
+            )
+          ),
+          settings_row(
+            'Time per step',
+            [
+              m('input', {
+                type: 'range',
+                id: 'setting-seconds-per-step',
+                min: 1,
+                max: 20,
+                step: 1,
+                value: settings.secondsPerStep,
+                oninput: function (e) {
+                  update_setting('secondsPerStep', parseInt(e.target.value));
+                },
+              }),
+              m('output.settings-value', settings.secondsPerStep + ' s'),
+            ],
+            undefined,
+            'setting-seconds-per-step'
+          ),
+          settings_row(
+            'Reveal steps',
+            [
+              m('input', {
+                type: 'range',
+                id: 'setting-steps',
+                min: 3,
+                max: 10,
+                step: 1,
+                value: settings.steps,
+                oninput: function (e) {
+                  update_setting('steps', parseInt(e.target.value));
+                },
+              }),
+              m('output.settings-value', settings.steps + ''),
+            ],
+            '≈ ' + settings.secondsPerStep * settings.steps + ' s until the image is fully revealed',
+            'setting-steps'
+          ),
+          settings_row(
+            'Start coarseness',
+            settings_seg(
+              settings.startCoarseness,
+              [
+                { label: 'Fine', value: 'fine' },
+                { label: 'Medium', value: 'medium' },
+                { label: 'Coarse', value: 'coarse' },
+              ],
+              function (value) {
+                update_setting('startCoarseness', value);
+              }
+            )
+          ),
+          settings_row(
+            'Countdown before each image',
+            settings_seg(
+              settings.countdown,
+              [
+                { label: 'Off', value: 0 },
+                { label: '3 s', value: 3 },
+                { label: '5 s', value: 5 },
+              ],
+              function (value) {
+                update_setting('countdown', value);
+              }
+            )
+          ),
+          settings_row(
+            'Image order',
+            m(
+              'button.toggle',
+              {
+                'aria-pressed': settings.randomOrder ? 'true' : 'false',
+                onclick: function () {
+                  update_setting('randomOrder', !settings.randomOrder);
+                },
+              },
+              m('span.toggle-track', m('span.toggle-thumb')),
+              m('span.toggle-text', settings.randomOrder ? 'Random' : 'In order')
+            )
+          ),
+          settings_row(
+            'Points lost on a wrong guess',
+            settings_seg(
+              settings.wrongPenalty,
+              [
+                { label: 'All left', value: 'rest' },
+                { label: '1', value: 'one' },
+                { label: 'None', value: 'none' },
+              ],
+              function (value) {
+                update_setting('wrongPenalty', value);
+              }
+            )
+          ),
+          settings_row(
+            'Time limit per image',
+            settings_seg(
+              settings.timeLimit,
+              [
+                { label: 'Off', value: 0 },
+                { label: '30 s', value: 30 },
+                { label: '60 s', value: 60 },
+                { label: '120 s', value: 120 },
+              ],
+              function (value) {
+                update_setting('timeLimit', value);
+              }
+            )
+          )
+        ),
+        m(
+          'div.settings-foot',
+          m('span.settings-note', 'Saved on this device.'),
+          m('button.settings-done', {
+            text: 'Done',
+            class: 'clickable mdi mdi-check',
+            onclick: close_settings,
+          })
+        )
+      )
+    );
+  }
+
+  function settings_button() {
+    return m('button.settings-open', {
+      text: 'Settings',
+      class: 'clickable mdi mdi-cog',
+      onclick: function (event) {
+        event.stopPropagation();
+        open_settings();
+      },
+    });
   }
 
   return {
@@ -238,23 +660,37 @@ function Home() {
                       file_select.click();
                     },
                   }),
+                  settings_button(),
                 ]
-              : m('button.start', {
-                  text: 'Start game',
-                  class: 'clickable click-next mdi mdi-arrow-right-bold',
-                  onclick: function () {
-                    started = true;
-                    window.location.href = '#!/game';
-                  },
-                })
-            : m(
-                'div.loading-images',
-                m('div.label', 'Loading images ...'),
-                m('div.progress-bar', {
-                  style: 'width: ' + progress + '%;',
-                })
-              )
-        )
+              : [
+                  m('button.start', {
+                    text: 'Start game',
+                    class: 'clickable click-next mdi mdi-arrow-right-bold',
+                    onclick: function () {
+                      started = true;
+                      settings_open = false;
+                      points = prepared_images.length * settings.steps;
+                      timer_display = 100;
+                      if (settings.randomOrder) {
+                        shuffle_images(prepared_images);
+                      }
+                      window.location.href = '#!/game';
+                    },
+                  }),
+                  settings_button(),
+                ]
+            : [
+                m(
+                  'div.loading-images',
+                  m('div.label', 'Loading images ...'),
+                  m('div.progress-bar', {
+                    style: 'width: ' + progress + '%;',
+                  })
+                ),
+                settings_button(),
+              ]
+        ),
+        settings_open ? settings_overlay() : undefined
       );
     },
   };
@@ -268,7 +704,9 @@ function Game() {
   }
   return {
     oninit: function () {
-      start_game_loop();
+      current_image = 0;
+      reset_round_state();
+      start_countdown();
     },
     view: function () {
       return started
@@ -285,8 +723,10 @@ function Game() {
               {
                 class: 'clickable' + (!paused ? ' click-next' : ''),
                 onclick: function () {
-                  stop_game_loop();
-                  paused = true;
+                  if (countdown_active) {
+                    return;
+                  }
+                  pause_round();
                 },
               },
               m('canvas', {
@@ -303,7 +743,13 @@ function Game() {
                 },
               })
             ),
-            m('div.image-counter', (current_image + 1) + ' / ' + selected_images.length),
+            countdown_active
+              ? m(
+                  'div.countdown',
+                  m('span.countdown-number', countdown_value + '')
+                )
+              : undefined,
+            m('div.image-counter', (current_image + 1) + ' / ' + prepared_images.length),
             m('div.points-counter', points + ' points'),
             paused
               ? m(
@@ -316,7 +762,7 @@ function Game() {
                           text: 'WRONG',
                           class: 'clickable click-prev mdi mdi-arrow-left-bold',
                           onclick: function () {
-                            points -= current_worth;
+                            points -= wrong_penalty_points();
                             next_image();
                           },
                         }),
@@ -328,7 +774,7 @@ function Game() {
                           },
                         })
                       )
-                    : current_worth
+                    : paused_worth
                     ? m(
                         'div.title-wrapper',
                         m('div.title', 'Who is it?'),
@@ -380,7 +826,7 @@ function GameOver() {
               m(
                 'div.title-wrapper',
                 m('div.title', 'Congratulations!'),
-                m('div.sub-title', points + ' of ' + selected_images.length * steps + ' points!')
+                m('div.sub-title', points + ' of ' + prepared_images.length * settings.steps + ' points!')
               )
             )
           )
