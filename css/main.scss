@@ -482,6 +482,16 @@ img {
       background-color: tint($orange, 12);
     }
   }
+  // hint for the preset that is nearest to the current settings when none matches exactly; it must stay
+  // visibly weaker than the filled active state, so it only gets an accent outline
+  &.preset--closest {
+    color: #fff;
+    border-color: $orange;
+    box-shadow: inset 0 0 0 1px $orange;
+    &:hover {
+      background-color: rgba(255, 102, 0, 0.14);
+    }
+  }
 }
 .seg {
   display: flex;

@@ -100,6 +100,8 @@ async function run() {
     check('no penalty row in German UI', labels.every(function (l) { return !/Punkteabzug/.test(l); }), labels);
     check('no time limit row in German UI', labels.every(function (l) { return !/Zeitlimit/.test(l); }), labels);
     check('presets translated', JSON.stringify(await evaluate('Array.from(document.querySelectorAll(".preset")).map(function (n) { return n.textContent; })')) === JSON.stringify(['Entspannt', 'Standard', 'Brutal']));
+    check('no closest hint while a preset matches', (await evaluate('!!document.querySelector(".preset--closest")')) === false);
+    check('closest hint has a German tooltip available', (await evaluate('typeof I18N.de["settings.preset.closest"] === "string" && I18N.de["settings.preset.closest"].length > 0')) === true);
     check('cancel button present', (await evaluate('(document.querySelector(".settings-cancel") || {}).textContent')) === 'Abbrechen');
     check('save button present', (await evaluate('(document.querySelector(".settings-save") || {}).textContent')) === 'Speichern');
     check('done button gone', (await evaluate('!document.querySelector(".settings-done")')) === true);

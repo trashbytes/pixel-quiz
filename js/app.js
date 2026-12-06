@@ -119,33 +119,89 @@ function close_settings() {
   m.redraw();
 }
 
-function is_preset(secondsPerStep, steps, startCoarseness) {
-  return (
-    settings.secondsPerStep === secondsPerStep &&
-    settings.steps === steps &&
-    settings.startCoarseness === startCoarseness
-  );
+var COARSENESS_ORDER = ['fine', 'medium', 'coarse'];
+
+var PRESETS = [
+  { key: 'relaxed', secondsPerStep: 8, steps: 4, startCoarseness: 'medium' },
+  { key: 'standard', secondsPerStep: 5, steps: 5, startCoarseness: 'medium' },
+  { key: 'brutal', secondsPerStep: 3, steps: 7, startCoarseness: 'coarse' },
+];
+
+// Each preset is a point in a three-axis space (time per step, step count, start coarseness). To make
+// the axes comparable, every deviation is divided by the span the presets themselves cover on that
+// axis -- one "unit" then means "as far as the presets spread here". Without that, a two-second
+// difference would drown out a coarseness change.
+var PRESET_SPANS = (function () {
+  var times = [];
+  var steps = [];
+  var coarseness = [];
+  for (var i = 0; i < PRESETS.length; i++) {
+    times.push(PRESETS[i].secondsPerStep);
+    steps.push(PRESETS[i].steps);
+    coarseness.push(COARSENESS_ORDER.indexOf(PRESETS[i].startCoarseness));
+  }
+  return {
+    secondsPerStep: Math.max.apply(null, times) - Math.min.apply(null, times) || 1,
+    steps: Math.max.apply(null, steps) - Math.min.apply(null, steps) || 1,
+    coarseness: Math.max.apply(null, coarseness) - Math.min.apply(null, coarseness) || 1,
+  };
+})();
+
+function preset_distance(preset) {
+  var dt = (settings.secondsPerStep - preset.secondsPerStep) / PRESET_SPANS.secondsPerStep;
+  var ds = (settings.steps - preset.steps) / PRESET_SPANS.steps;
+  var dc =
+    (COARSENESS_ORDER.indexOf(settings.startCoarseness) -
+      COARSENESS_ORDER.indexOf(preset.startCoarseness)) /
+    PRESET_SPANS.coarseness;
+  return Math.sqrt(dt * dt + ds * ds + dc * dc);
 }
 
-function apply_preset(secondsPerStep, steps, startCoarseness) {
-  settings.secondsPerStep = secondsPerStep;
-  settings.steps = steps;
-  settings.startCoarseness = startCoarseness;
+// Returns the index of the preset the current settings equal exactly (-1 if none) and the index of the
+// nearest one. A nearest preset is only hinted at when nothing matches exactly -- an active preset must
+// stay unambiguous.
+function preset_match() {
+  var exact = -1;
+  var closest = 0;
+  var best = Infinity;
+  for (var i = 0; i < PRESETS.length; i++) {
+    var distance = preset_distance(PRESETS[i]);
+    if (distance === 0) {
+      exact = i;
+    }
+    if (distance < best) {
+      best = distance;
+      closest = i;
+    }
+  }
+  return { exact: exact, closest: closest };
+}
+
+function apply_preset(preset) {
+  settings.secondsPerStep = preset.secondsPerStep;
+  settings.steps = preset.steps;
+  settings.startCoarseness = preset.startCoarseness;
   save_settings();
   m.redraw();
 }
 
-function preset_button(label, secondsPerStep, steps, startCoarseness) {
-  return m(
-    'button.preset',
-    {
-      'aria-pressed': is_preset(secondsPerStep, steps, startCoarseness) ? 'true' : 'false',
-      onclick: function () {
-        apply_preset(secondsPerStep, steps, startCoarseness);
+function preset_buttons() {
+  var match = preset_match();
+  return PRESETS.map(function (preset, index) {
+    var is_closest = match.exact < 0 && match.closest === index;
+    return m(
+      'button.preset',
+      {
+        class: is_closest ? 'preset preset--closest' : 'preset',
+        'aria-pressed': match.exact === index ? 'true' : 'false',
+        title: is_closest ? t('settings.preset.closest') : undefined,
+        onclick: function () {
+          apply_preset(preset);
+        },
       },
-    },
-    label
-  );
+      t('settings.preset.' + preset.key)
+    );
+  });
 }
 
 function settings_seg(current, options, onchange) {
@@ -474,9 +530,7 @@ function Home() {
             'div.settings-row.presets-row',
             m(
               'div.presets',
-              preset_button(t('settings.preset.relaxed'), 8, 4, 'medium'),
-              preset_button(t('settings.preset.standard'), 5, 5, 'medium'),
-              preset_button(t('settings.preset.brutal'), 3, 7, 'coarse')
+              preset_buttons()
             )
           ),
           settings_row(
