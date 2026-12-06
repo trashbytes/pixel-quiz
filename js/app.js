@@ -461,11 +461,15 @@ function Home() {
         m(
           'div.settings-head',
           m('h2.settings-title', 'Settings'),
-          m('button.settings-close', {
-            text: 'Close',
-            class: 'clickable mdi mdi-close',
-            onclick: close_settings,
-          })
+          m(
+            'button.settings-close',
+            {
+              class: 'clickable mdi mdi-close',
+              'aria-label': 'Close settings',
+              onclick: close_settings,
+            },
+            'Close'
+          )
         ),
         m(
           'div.settings-body',
@@ -591,11 +595,11 @@ function Home() {
         m(
           'div.settings-foot',
           m('span.settings-note', 'Saved on this device.'),
-          m('button.settings-done', {
-            text: 'Done',
-            class: 'clickable mdi mdi-check',
-            onclick: close_settings,
-          })
+          m(
+            'button.settings-done',
+            { class: 'clickable mdi mdi-check', onclick: close_settings },
+            'Done'
+          )
         )
       )
     );
@@ -603,8 +607,9 @@ function Home() {
 
   function settings_button() {
     return m('button.settings-open', {
-      text: 'Settings',
-      class: 'clickable mdi mdi-cog',
+      class: 'clickable mdi mdi-settings',
+      'aria-label': 'Settings',
+      title: 'Settings',
       onclick: function (event) {
         event.stopPropagation();
         open_settings();
@@ -660,7 +665,6 @@ function Home() {
                       file_select.click();
                     },
                   }),
-                  settings_button(),
                 ]
               : [
                   m('button.start', {
@@ -677,7 +681,6 @@ function Home() {
                       window.location.href = '#!/game';
                     },
                   }),
-                  settings_button(),
                 ]
             : [
                 m(
@@ -687,9 +690,9 @@ function Home() {
                     style: 'width: ' + progress + '%;',
                   })
                 ),
-                settings_button(),
               ]
         ),
+        settings_button(),
         settings_open ? settings_overlay() : undefined
       );
     },

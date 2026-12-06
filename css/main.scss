@@ -361,31 +361,38 @@ img {
   letter-spacing: -0.01em;
 }
 .settings-close {
-  @include button($ink);
   position: absolute;
-  top: 20px;
-  right: 20px;
-  height: 38px;
-  line-height: 38px;
-  font-size: 14px;
-  margin-left: 0;
-  transform: none;
-  float: none;
-  &:after {
-    background-color: transparent;
-    box-shadow: none;
-    color: $muted;
-    padding: 0 14px 0 10px;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  color: $muted;
+  background-color: transparent;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.12s linear, background-color 0.12s linear;
+  &:before {
+    font-size: 16px;
+    line-height: 1;
+    width: auto;
+    position: static;
+    background: none;
   }
-  &.mdi:before {
-    background-color: transparent;
-    width: 34px;
-    line-height: 36px;
-    top: 0;
-    right: 0;
-  }
-  &:hover:after {
+  &:hover {
     color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+  &:focus-visible {
+    outline: 2px solid $orange;
+    outline-offset: 2px;
   }
 }
 .settings-body {
@@ -466,16 +473,20 @@ img {
 .presets {
   display: flex;
   gap: 8px;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
 }
 .preset,
 .seg button {
   appearance: none;
   flex: 1 1 0;
   min-width: 0;
-  padding: 9px 12px;
+  padding: 9px 10px;
   font-size: 13px;
   font-weight: bold;
   font-family: inherit;
+  text-align: center;
   color: rgba(255, 255, 255, 0.78);
   background-color: rgba(255, 255, 255, 0.07);
   border: 1px solid $line;
@@ -503,7 +514,10 @@ img {
 }
 .seg {
   display: flex;
+  flex: 1 1 auto;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 .settings-body {
   input[type='range'] {
@@ -601,27 +615,80 @@ img {
   color: $muted;
 }
 .settings-done {
-  @include button($green);
-  margin-left: 0;
-  transform: none;
-  float: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 42px;
-  line-height: 42px;
+  padding: 0 16px;
+  font-family: inherit;
   font-size: 15px;
-  &:after {
-    padding: 0 18px 0 14px;
+  font-weight: bold;
+  color: #fff;
+  background-color: $green;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
+  transition: background-color 0.12s linear, box-shadow 0.12s linear;
+  &:before {
+    font-size: 18px;
+    line-height: 1;
+    width: auto;
+    position: static;
+    background: none;
+  }
+  &:hover {
+    background-color: tint($green, 10);
+    box-shadow: 0 4px 5px 0 rgba(0, 0, 0, 0.14), 0 1px 10px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  }
+  &:active {
+    background-color: shade($green, 10);
+  }
+  &:focus-visible {
+    outline: 2px solid $orange;
+    outline-offset: 2px;
   }
 }
+// Gear button pinned to the bottom-right corner of the home screen.
 .settings-open {
-  @include button(#3d3d3d);
-  float: none;
-  margin-left: 50%;
-  transform: translateX(-50%);
-  margin-top: 14px;
-  height: 42px;
-  line-height: 42px;
-  font-size: 14px;
-  min-width: 50%;
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  color: #fff;
+  background-color: rgba(20, 20, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.12s linear, border-color 0.12s linear, transform 0.12s linear;
+  &:before {
+    font-size: 26px;
+    line-height: 1;
+    width: auto;
+    position: static;
+    background: none;
+    opacity: 0.9;
+  }
+  &:hover {
+    background-color: $orange;
+    border-color: $orange;
+    &:before {
+      opacity: 1;
+    }
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+  &:focus-visible {
+    outline: 2px solid $orange;
+    outline-offset: 3px;
+  }
 }
 .countdown {
   position: absolute;
