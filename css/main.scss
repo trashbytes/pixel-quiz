@@ -231,6 +231,8 @@ img {
     border-radius: 999px;
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    // Above the countdown scrim, so the counters stay at full contrast while the stage dims.
+    z-index: 2;
     @include text-shadow();
     .chip-icon {
       // A fixed square box keeps the icon's optical centre independent of the MDI font's ascent and
@@ -280,14 +282,18 @@ img {
     transform: translateX(-50%);
     text-align: center;
     pointer-events: none;
-    z-index: 1;
+    // Above the countdown scrim, so the value stays readable while the stage dims.
+    z-index: 2;
     @include text-shadow();
     .card-label {
       font-size: 12px;
       font-weight: bold;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
+      // Solid white: at 55% alpha the label turned into a translucent smear over bright pictures and the
+      // shared drop shadow read as the text itself. The label carries its own, darker shadow instead.
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.7);
     }
     .card-value-wrap {
       position: relative;
@@ -339,6 +345,14 @@ img {
       // filter: saturate(50%);
       &.hidden {
         display: none;
+      }
+      // A 1x1 canvas stretched over the whole stage: the countdown shows the picture's average colour
+      // rather than any part of its content.
+      &.average {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        filter: none;
       }
     }
   }
@@ -846,7 +860,8 @@ img {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 2;
+  // The scrim dims the stage, not the HUD: the counters and the card chip sit above it.
+  z-index: 1;
   &:before {
     content: '';
     position: absolute;

@@ -352,6 +352,7 @@ function render_image() {
     canvas.classList.add('hidden');
     var image = prepared_images[current_image];
     canvas.classList.add('pixelated');
+    canvas.classList.remove('average');
     if (!resolved && current_worth) {
       var divisor = pixel_divisor(render_level);
       canvas.width = Math.max(1, Math.round(image.width / divisor));
@@ -373,6 +374,26 @@ function render_image() {
       processing = false;
     }
   }
+}
+
+// During the countdown nothing of the picture is shown but its average colour: the source is drawn into
+// a 1x1 canvas, which the browser reduces to one pixel, and CSS stretches that pixel over the whole
+// stage. It is a hint of the palette, not of the subject, and it keeps the first reveal step intact.
+function render_average() {
+  if (!started || !canvas) {
+    return;
+  }
+  var image = prepared_images[current_image];
+  if (!image) {
+    return;
+  }
+  processing = true;
+  canvas.classList.remove('hidden');
+  canvas.classList.add('pixelated', 'average');
+  canvas.width = 1;
+  canvas.height = 1;
+  canvas.getContext('2d').drawImage(image, 0, 0, 1, 1);
+  processing = false;
 }
 function resolve_image() {
   paused = false;
@@ -466,10 +487,13 @@ function start_countdown() {
   if (settings.countdown > 0) {
     countdown_active = true;
     countdown_value = settings.countdown;
+    render_average();
     countdown_loop = setInterval(function () {
       countdown_value--;
       if (countdown_value <= 0) {
         stop_countdown();
+        // The countdown is over: hand the stage back to the reveal, which starts at the first step.
+        render_image();
         start_game_loop();
       }
       m.redraw();
@@ -868,7 +892,13 @@ function Game() {
               m('canvas', {
                 oncreate: function (vnode) {
                   canvas = vnode.dom;
-                  render_image();
+                  // The countdown runs while the canvas is being created, so show the average colour
+                  // instead of the first reveal frame.
+                  if (countdown_active) {
+                    render_average();
+                  } else {
+                    render_image();
+                  }
                 },
                 onload: function () {
                   if (resolved || current_worth === 0) {
