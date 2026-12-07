@@ -214,18 +214,44 @@ img {
   color: #eee;
   top: 0 !important;
   // overflow: visible !important;
-  .time-counter,
   .points-counter,
   .image-counter {
     position: absolute;
-    font-weight: bold;
-    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 24px;
-    font-size: 24px;
-    background: #eee;
-    color: #333;
-    border-radius: 2px;
-    box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
+    padding: 6px 16px 6px 12px;
+    font-size: 20px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    @include text-shadow();
+    .chip-icon {
+      // A fixed square box keeps the icon's optical centre independent of the MDI font's ascent and
+      // descent; the glyph itself is centred inside it with flex.
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      font-size: 17px;
+      line-height: 1;
+      // Measured against the chip box: the MDI glyph's ink centre lands 0.2-0.4 px below the digit's, so
+      // the icon is nudged up by half a pixel. Small enough to stay sub-pixel, large enough to be seen.
+      transform: translateY(-0.5px);
+      color: rgba(255, 255, 255, 0.6);
+    }
+    .image-value,
+    .points-value {
+      line-height: 20px;
+    }
   }
   .image-counter {
     left: 0;
@@ -234,6 +260,61 @@ img {
   .points-counter {
     right: 0;
     bottom: 0;
+    .chip-icon {
+      color: $orange;
+    }
+    .points-value {
+      display: inline-block;
+      &.is-popping {
+        animation: points-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
+      }
+    }
+  }
+  // The value of the picture that is revealing right now. It sits right under the timer bar, shakes
+  // harder the closer that timer is to running out, and pops to the new, smaller number when a step
+  // ends -- so the drop reads as the timer's doing, not as a lost score.
+  .card-counter {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 1;
+    @include text-shadow();
+    .card-label {
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .card-value-wrap {
+      position: relative;
+      height: 76px;
+      line-height: 76px;
+    }
+    .card-shake {
+      will-change: transform;
+    }
+    .card-value {
+      font-size: 72px;
+      font-weight: bold;
+      color: #fff;
+      &.is-popping {
+        animation: card-pop 340ms cubic-bezier(0.2, 0.9, 0.3, 1);
+      }
+    }
+    .card-ghost {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      font-size: 72px;
+      font-weight: bold;
+      color: $orange;
+      animation: card-ghost-pop 700ms ease-out forwards;
+    }
   }
   .time-counter {
     top: 0;
@@ -798,6 +879,41 @@ img {
   100% {
     opacity: 0.86;
     transform: scale(1);
+  }
+}
+// The diminishing card value: the old number lifts away in the accent colour while the new, smaller
+// one pops in. Both are one-shot; the pop is restarted from JS whenever the value changes.
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-22%) scale(1.28);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes card-ghost-pop {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60%) scale(1.5);
+  }
+}
+@keyframes points-pop {
+  0% {
+    transform: translateY(18%) scale(0.9);
+    color: $green;
+  }
+  100% {
+    transform: translateY(0) scale(1);
   }
 }
 @media (max-width: 600px) {

@@ -27,13 +27,18 @@ way to find out how well someone really knows their friends.
 1. Select **at least 5 images** from your device (`.jpg`, `.jpeg` or `.png`) and
    start the game. The first photo appears heavily pixelated.
 2. While the timer runs, the player(s) try to guess who is in the picture.
-3. The longer they take, the more the image reveals itself — and the fewer points
-   they keep.
+3. The longer they take, the more the image reveals itself. Every step the timer
+   completes lowers the **value** of the current photo by one point, shown large
+   at the top of the screen: it trembles while the step is about to run out and
+   pops to the smaller number when it does. The **correct** counter in the
+   bottom corner is the running score and only ever goes up.
 4. As soon as someone shouts a name (or "stop"), tap the image to pause the
    timer. Pausing resets the picture to its most pixelated state, so a pause
    never buys extra information; then reveal the full picture with
    **Reveal image**.
-5. Were they right? Tap **CORRECT** or **WRONG** to score the round.
+5. Were they right? Tap **CORRECT** or **WRONG** to score the round. A correct
+   answer books the photo's frozen value into the score; a wrong one books
+   nothing.
 6. Once every photo has been played, the game shows a final score.
 
 A great way to hang rewards or forfeits off point thresholds — or just play for
@@ -69,8 +74,9 @@ Images are downscaled to a maximum of 1024px with
 to a canvas that is progressively resized with
 [Pica.js](https://github.com/nodeca/pica). Each step shrinks the canvas to a
 fraction of its size and stretches it back up with nearest-neighbour scaling,
-which produces the blocky pixel look. Points are tracked per reveal step and
-updated as the timer runs.
+which produces the blocky pixel look. The value of a photo is tracked per reveal
+step and drops as the timer runs; the score is booked once per photo, when the
+verdict is confirmed.
 
 ---
 

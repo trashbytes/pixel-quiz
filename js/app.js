@@ -255,7 +255,10 @@ reducer._calculate_size = function (env) {
 
 var loop;
 
-var points = 0;
+// Only grows: a point is booked when a guess is confirmed as correct. The value of the image that is
+// currently revealing lives in current_worth and is shown separately, so nothing on screen has to
+// count downwards except that one number.
+var earned = 0;
 
 var canvas;
 
@@ -270,6 +273,9 @@ var prepared_images = [];
 var progress = 0;
 var timer;
 var timer_display = 100;
+// 0..1, derived from timer_display: how close the current step is to running out. Drives the shake
+// amplitude of the card value so the drop reads as a consequence of the timer.
+var timer_tension = 0;
 
 var paused = false;
 var resolved = false;
@@ -281,6 +287,24 @@ var processing = false;
 var countdown_active = false;
 var countdown_value = 0;
 var countdown_loop;
+
+// One-shot animation state for the card chip: `card_generation` remounts the number so its entrance
+// animation replays, `card_ghost` is the digit that just left and dissolves on its own.
+var card_generation = 0;
+var card_ghost = null;
+var card_ghost_timer = null;
+var earned_generation = 0;
+
+function clear_card_ghost() {
+  if (card_ghost_timer) {
+    clearTimeout(card_ghost_timer);
+  }
+  card_ghost_timer = setTimeout(function () {
+    card_ghost_timer = null;
+    card_ghost = null;
+    m.redraw();
+  }, 700);
+}
 
 // The 2021 code interpolated over a fixed five steps: width / current_worth / 5 / 1.75. That curve is
 // the tuned reference, so the divisors are anchored to it: the first frame is always 5 * 5 * factor and
@@ -367,8 +391,10 @@ function reset_timer(ret) {
 function next_pixelization() {
   if (current_worth > 0) {
     current_worth--;
-    points--;
     render_level = settings.steps - current_worth;
+    card_ghost = current_worth + 1;
+    card_generation++;
+    clear_card_ghost();
     render_image();
   }
 }
@@ -380,6 +406,9 @@ function reset_round_state() {
   resolved = false;
   paused = false;
   timer_display = 100;
+  timer_tension = 0;
+  card_generation++;
+  card_ghost = null;
 }
 
 function next_image() {
@@ -408,9 +437,11 @@ function start_game_loop() {
     if (!processing) {
       timer -= 4;
       timer_display = 100 - (timer / reset_timer(true)) * 100;
+      timer_tension = Math.min(1, Math.max(0, 1 - timer / reset_timer(true)));
       m.redraw();
       if (timer < 4) {
         reset_timer();
+        timer_tension = 0;
         next_pixelization();
         if (current_worth === 0) {
           clearInterval(loop);
@@ -466,7 +497,7 @@ function Home() {
   var disabled = false;
 
   function start_game() {
-    points = selected_images.length * settings.steps;
+    earned = 0;
     prepare_images();
   }
 
@@ -703,7 +734,7 @@ function Home() {
                     onclick: function () {
                       started = true;
                       settings_open = false;
-                      points = prepared_images.length * settings.steps;
+                      earned = 0;
                       timer_display = 100;
                       if (settings.randomOrder) {
                         shuffle_images(prepared_images);
@@ -735,6 +766,65 @@ function Game() {
   } else {
     open_fullscreen();
   }
+
+  // The card value trembles harder the closer the current step is to running out, so the moment it
+  // drops reads as the timer's doing rather than as a random jump. The geometry is computed here
+  // instead of in a CSS animation because custom properties used inside keyframes are not re-resolved
+  // per frame in every engine.
+  var shake_style = function () {
+    if (paused || timer_tension <= 0.6) {
+      return undefined;
+    }
+    var tension = (timer_tension - 0.6) / 0.4;
+    var amplitude = tension * tension * 3.2;
+    var now = Date.now();
+    var x = Math.sin(now / 55) * amplitude;
+    var y = Math.cos(now / 41) * amplitude * 0.6;
+    var rotation = Math.sin(now / 93) * tension * 0.6;
+    return (
+      'transform: translate(' +
+      x.toFixed(2) +
+      'px, ' +
+      y.toFixed(2) +
+      'px) rotate(' +
+      rotation.toFixed(3) +
+      'deg);'
+    );
+  };
+
+  // Replays the pop animation whenever the card value changes; the animation is restarted on the DOM
+  // node because CSS only restarts it when the class is taken off and put back on.
+  var value_hooks = {
+    oncreate: function (vnode) {
+      vnode.dom.dataset.generation = card_generation;
+      vnode.dom.classList.add('is-popping');
+    },
+    onupdate: function (vnode) {
+      if (vnode.dom.dataset.generation === String(card_generation)) {
+        return;
+      }
+      vnode.dom.dataset.generation = card_generation;
+      vnode.dom.classList.remove('is-popping');
+      void vnode.dom.offsetWidth;
+      vnode.dom.classList.add('is-popping');
+    },
+  };
+
+  var earned_hooks = {
+    onupdate: function (vnode) {
+      if (vnode.dom.dataset.generation === String(earned_generation)) {
+        return;
+      }
+      vnode.dom.dataset.generation = earned_generation;
+      vnode.dom.classList.remove('is-popping');
+      void vnode.dom.offsetWidth;
+      vnode.dom.classList.add('is-popping');
+    },
+    oncreate: function (vnode) {
+      vnode.dom.dataset.generation = earned_generation;
+    },
+  };
+
   return {
     oninit: function () {
       current_image = 0;
@@ -750,6 +840,19 @@ function Game() {
               m('div.progress-bar', {
                 style: 'left: ' + timer_display + '%;',
               })
+            ),
+            m(
+              'div.card-counter',
+              m('div.card-label', t('game.card.label')),
+              m(
+                'div.card-value-wrap',
+                m(
+                  'div.card-shake',
+                  { style: shake_style() },
+                  m('div.card-value', value_hooks, current_worth + ''),
+                  card_ghost !== null ? m('div.card-ghost', card_ghost + '') : undefined
+                )
+              )
             ),
             m(
               'div.image',
@@ -782,8 +885,16 @@ function Game() {
                   m('span.countdown-number', countdown_value + '')
                 )
               : undefined,
-            m('div.image-counter', (current_image + 1) + ' / ' + prepared_images.length),
-            m('div.points-counter', t('game.points', { points: points })),
+            m(
+              'div.image-counter',
+              m('span.chip-icon.mdi.mdi-image-multiple'),
+              m('span.image-value', (current_image + 1) + ' / ' + prepared_images.length)
+            ),
+            m(
+              'div.points-counter',
+              m('span.chip-icon.mdi.mdi-star'),
+              m('span.points-value', earned_hooks, earned + '')
+            ),
             paused
               ? m(
                   'div.pause-screen',
@@ -795,7 +906,6 @@ function Game() {
                           text: t('game.wrong'),
                           class: 'clickable click-prev mdi mdi-arrow-left-bold',
                           onclick: function () {
-                            points -= paused_worth;
                             next_image();
                           },
                         }),
@@ -803,6 +913,8 @@ function Game() {
                           text: t('game.correct'),
                           class: 'clickable click-next mdi mdi-arrow-right-bold',
                           onclick: function () {
+                            earned += paused_worth;
+                            earned_generation++;
                             next_image();
                           },
                         })
@@ -862,7 +974,7 @@ function GameOver() {
                 m(
                   'div.sub-title',
                   t('gameover.score', {
-                    points: points,
+                    points: earned,
                     total: prepared_images.length * settings.steps,
                   })
                 )

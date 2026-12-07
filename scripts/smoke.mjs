@@ -192,7 +192,7 @@ async function main() {
   record('canvasAfterPause', await cdp.eval(canvasSize));
   check('pause resets to maximum pixelation', out.canvasAfterPause === out.canvasAtStart, [out.canvasAtStart, out.canvasAfterPause]);
 
-  record('pointsBefore', await cdp.eval("document.querySelector('.points-counter').textContent"));
+  record('earnedBefore', await cdp.eval("document.querySelector('.points-value').textContent"));
   // the pause screen first offers the reveal; the verdict follows on the next click on the image
   await cdp.eval("document.querySelector('button.resolve').click()");
   await sleep(500);
@@ -207,14 +207,33 @@ async function main() {
 
   await cdp.eval("document.querySelector('button.wrong').click()");
   await sleep(600);
-  record('pointsAfterWrong', await cdp.eval("document.querySelector('.points-counter').textContent"));
+  record('earnedAfterWrong', await cdp.eval("document.querySelector('.points-value').textContent"));
   record('imageCounterAfterWrong', await cdp.eval("document.querySelector('.image-counter').textContent"));
   check('advances to the next image', /^2 \//.test(out.imageCounterAfterWrong || ''));
 
-  const drop = parseInt(out.pointsBefore) - parseInt(out.pointsAfterWrong);
-  record('penaltyApplied', drop);
-  check('wrong guess subtracts the frozen remaining worth, not the reset one', drop >= 3, drop);
-  check('penalty is exactly the frozen worth', drop === 6, drop);
+  // A wrong guess books nothing and must not touch the growing score.
+  check('wrong guess leaves the score alone', parseInt(out.earnedAfterWrong, 10) === 0, out.earnedAfterWrong);
+
+  // The card value is the worth of the current picture: it starts at the step count and drops by one
+  // per reveal step, independent of the score.
+  record('cardValueOnNextImage', await cdp.eval("document.querySelector('.card-value').textContent"));
+  check('next image starts at the full card value', parseInt(out.cardValueOnNextImage, 10) === 7, out.cardValueOnNextImage);
+
+  // A correct guess books the frozen worth of the picture into the score. Each new image runs its own
+  // countdown first, and clicks are ignored while it is up, so wait it out.
+  await sleep(3600);
+  await cdp.eval("document.querySelector('.image').click()");
+  await sleep(300);
+  await cdp.eval("document.querySelector('button.resolve').click()");
+  await sleep(300);
+  await cdp.eval("document.querySelector('.image').click()");
+  await sleep(300);
+  await cdp.eval("document.querySelector('button.correct').click()");
+  await sleep(600);
+  record('earnedAfterCorrect', await cdp.eval("document.querySelector('.points-value').textContent"));
+  check('correct guess adds the frozen worth to the score', parseInt(out.earnedAfterCorrect, 10) === 7, out.earnedAfterCorrect);
+  record('cardValueAfterCorrect', await cdp.eval("document.querySelector('.card-value').textContent"));
+  check('next image resets the card value', parseInt(out.cardValueAfterCorrect, 10) === 7, out.cardValueAfterCorrect);
 
   console.log(JSON.stringify(out, null, 2));
   console.log(failures === 0 ? 'SMOKE OK' : 'SMOKE FAILED: ' + failures + ' assertion(s)');
